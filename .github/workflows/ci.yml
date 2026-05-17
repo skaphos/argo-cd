@@ -1,0 +1,209 @@
+# SPDX-FileCopyrightText: 2026 Skaphos
+# SPDX-License-Identifier: Apache-2.0
+#
+# Skaphos gitops-engine CI workflow. Modeled on the Keleustes CI job set,
+# trimmed for a library (no envtest, no controller-gen drift, no
+# `tools/` Taskfile delegation). Required jobs must pass; advisory jobs
+# (lint, vuln) carry continue-on-error and exist to surface signal as we
+# baseline the fork.
+#
+# Security stance:
+#   - Workflow-level `permissions: {}` (zero by default).
+#   - Per-job `permissions:` grants only what each job needs.
+#   - Every shell step that consumes a workflow context value passes it via
+#     `env:` rather than direct ${{ ... }} interpolation. Only safe
+#     context values are referenced (github.base_ref, needs.*.result).
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  dco:
+    name: DCO
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify Signed-off-by on PR commits
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -Eeuo pipefail
+          git fetch --no-tags --prune origin "${BASE_REF}:${BASE_REF}"
+          missing=0
+          while IFS= read -r commit; do
+            [ -z "$commit" ] && continue
+            if ! git log -1 --pretty=%B "$commit" | grep -qiE '^Signed-off-by: '; then
+              echo "Missing Signed-off-by trailer: $commit"
+              missing=1
+            fi
+          done < <(git rev-list --no-merges "origin/${BASE_REF}..HEAD")
+          [ "$missing" -eq 0 ] || { echo "DCO check failed. Rebase/amend with: git commit --signoff"; exit 1; }
+
+  reuse:
+    name: REUSE lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pipx
+        run: sudo apt-get update && sudo apt-get install -y pipx
+      - name: REUSE lint
+        run: pipx run reuse lint
+
+  vet:
+    name: go vet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: go vet
+        run: go vet ./...
+
+  lint:
+    name: golangci-lint (advisory)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Advisory until the fork establishes its own .golangci.yaml. The
+    # upstream argo-cd config under which this code lints clean lives at
+    # argoproj/argo-cd/.golangci.yaml (root, outside this subtree) and we
+    # deliberately do not vendor it: every config we add here is a divergence
+    # we'd have to maintain against upstream forever. A dedicated ticket will
+    # baseline a minimal config when needed.
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: golangci-lint
+        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.11.4 run ./...
+
+  staticcheck:
+    name: Staticcheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.7.0 ./...
+
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: go test -race
+        run: go test -race ./...
+
+  vuln:
+    name: govulncheck (advisory)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Pre-existing baseline issue: k8s.io/api v0.34 ceiling per ADR 0006.
+    # Advisory only until the gitops-engine ceiling can be raised under
+    # SKA-421 (now scoped against the Skaphos fork).
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: go build
+        run: go build ./...
+
+  summary:
+    name: CI summary
+    needs: [reuse, vet, lint, staticcheck, test, vuln, build]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Publish summary
+        env:
+          REUSE_RESULT: ${{ needs.reuse.result }}
+          VET_RESULT: ${{ needs.vet.result }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          STATICCHECK_RESULT: ${{ needs.staticcheck.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+          VULN_RESULT: ${{ needs.vuln.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          {
+            echo "## CI Summary"
+            echo
+            echo "| Job | Result |"
+            echo "| --- | --- |"
+            echo "| reuse | ${REUSE_RESULT} |"
+            echo "| go vet | ${VET_RESULT} |"
+            echo "| golangci-lint (advisory) | ${LINT_RESULT} |"
+            echo "| staticcheck | ${STATICCHECK_RESULT} |"
+            echo "| test | ${TEST_RESULT} |"
+            echo "| vuln (advisory) | ${VULN_RESULT} |"
+            echo "| build | ${BUILD_RESULT} |"
+          } >> "$GITHUB_STEP_SUMMARY"

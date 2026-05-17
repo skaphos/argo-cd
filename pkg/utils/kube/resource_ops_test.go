@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/argoproj/argo-cd/gitops-engine/pkg/utils/kube/mocks"
-	testingutils "github.com/argoproj/argo-cd/gitops-engine/pkg/utils/testing"
-	"github.com/argoproj/argo-cd/gitops-engine/pkg/utils/tracing"
+	"github.com/skaphos/gitops-engine/pkg/utils/kube/mocks"
+	testingutils "github.com/skaphos/gitops-engine/pkg/utils/testing"
+	"github.com/skaphos/gitops-engine/pkg/utils/tracing"
 	"github.com/go-logr/logr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"

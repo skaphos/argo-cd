@@ -4,10 +4,10 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
 
-	hookutil "github.com/argoproj/argo-cd/gitops-engine/pkg/sync/hook"
-	"github.com/argoproj/argo-cd/gitops-engine/pkg/sync/ignore"
-	kubeutil "github.com/argoproj/argo-cd/gitops-engine/pkg/utils/kube"
-	"github.com/argoproj/argo-cd/gitops-engine/pkg/utils/text"
+	hookutil "github.com/skaphos/gitops-engine/pkg/sync/hook"
+	"github.com/skaphos/gitops-engine/pkg/sync/ignore"
+	kubeutil "github.com/skaphos/gitops-engine/pkg/utils/kube"
+	"github.com/skaphos/gitops-engine/pkg/utils/text"
 )
 
 func splitHooks(target []*unstructured.Unstructured) ([]*unstructured.Unstructured, []*unstructured.Unstructured) {

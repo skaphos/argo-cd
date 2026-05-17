@@ -1,4 +1,4 @@
-module github.com/argoproj/argo-cd/gitops-engine
+module github.com/skaphos/gitops-engine
 
 go 1.26.1
 

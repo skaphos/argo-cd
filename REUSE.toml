@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Skaphos
+# SPDX-License-Identifier: Apache-2.0
+#
+# REUSE configuration for the Skaphos `gitops-engine` friendly fork.
+#
+# Upstream argo-cd does not ship per-file SPDX headers on its sources. Adding
+# headers to upstream files would muddy the diff we present back to argoproj
+# when upstreaming patches, so we use REUSE.toml's `annotations` mechanism to
+# blanket-license the inherited tree as Apache-2.0 with the upstream
+# copyright holder, and only add per-file SPDX headers to Skaphos-original
+# files (currently: this file, NOTICE, and any new files under scripts/).
+
+version = 1
+
+# ----------------------------------------------------------------------------
+# Default blanket: all source paths inherited from upstream argo-cd are
+# Apache-2.0 © The Argo CD Authors. A path-specific override below pins
+# files Skaphos authored.
+# ----------------------------------------------------------------------------
+
+[[annotations]]
+path = [
+  "agent/**",
+  "hack/**",
+  "internal/**",
+  "pkg/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "The Argo CD Authors"
+SPDX-License-Identifier = "Apache-2.0"
+
+# ----------------------------------------------------------------------------
+# Top-level files inherited from upstream that don't carry SPDX headers.
+# ----------------------------------------------------------------------------
+
+[[annotations]]
+path = [
+  "Makefile",
+  "OWNERS",
+  "README.md",
+  "go.mod",
+  "go.sum",
+  ".mockery.yaml",
+  ".golangci.yaml",
+  ".gitignore",
+  ".gitattributes",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "The Argo CD Authors"
+SPDX-License-Identifier = "Apache-2.0"
+
+# ----------------------------------------------------------------------------
+# Skaphos-authored top-level docs and tooling. These describe the fork
+# itself; they are not derivative of upstream.
+# ----------------------------------------------------------------------------
+
+[[annotations]]
+path = [
+  "NOTICE",
+  "UPSTREAM_SYNC.md",
+  "UPSTREAMING.md",
+  "scripts/**",
+  ".github/**",
+  "REUSE.toml",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Skaphos"
+SPDX-License-Identifier = "Apache-2.0"

@@ -1,0 +1,26 @@
+Skaphos gitops-engine (friendly fork)
+Copyright 2026 Skaphos and contributors.
+
+This product includes software derived from the GitOps Engine project,
+originally developed as a sub-module of Argo CD by the Argo CD authors
+(https://github.com/argoproj/argo-cd, formerly at
+https://github.com/argoproj/gitops-engine):
+
+  Argo CD
+  Copyright 2018-2026 The Argo CD Authors.
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+----
+
+Modifications copyright 2026 Skaphos and contributors.
+Modifications licensed under the Apache License, Version 2.0.
+
+This fork's stance is upstream-first: Skaphos-originated changes are
+shaped to be proposed back to argoproj/argo-cd (or to a revived
+argoproj/gitops-engine) and the fork is intended to dissolve once
+upstream can absorb the work. See UPSTREAMING.md.

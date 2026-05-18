@@ -250,7 +250,7 @@ func removeWebhookMutation(predictedLive, live *unstructured.Unstructured, gvkPa
 	// Iterate over all ManagedFields entries in predictedLive
 	for _, mfEntry := range plManagedFields {
 		managedFieldsSet := &fieldpath.Set{}
-		err := managedFieldsSet.FromJSON(bytes.NewReader(mfEntry.FieldsV1.Raw))
+		err := managedFieldsSet.FromJSON(mfEntry.FieldsV1.GetRawReader())
 		if err != nil {
 			return nil, fmt.Errorf("error building managedFields set: %w", err)
 		}
@@ -989,7 +989,10 @@ func normalizeEndpoint(un *unstructured.Unstructured, o options) {
 	if gvk.Group != "" || gvk.Kind != "Endpoints" {
 		return
 	}
-	//nolint:staticcheck // SA1019: corev1.Endpoints is deprecated in v1.33+, but we need to keep it for backward compatibility
+	// Endpoints is deprecated in Kubernetes v1.33+ in favor of EndpointSlice,
+	// but gitops-engine still has to read user-provided Endpoints objects to
+	// normalize them for diff. Keep using corev1.Endpoints intentionally.
+	//lint:ignore SA1019 Intentional: normalizing user-provided legacy Endpoints.
 	var ep corev1.Endpoints
 	err := runtime.DefaultUnstructuredConverter.FromUnstructured(un.Object, &ep)
 	if err != nil {

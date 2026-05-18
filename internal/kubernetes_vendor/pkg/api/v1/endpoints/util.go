@@ -16,6 +16,15 @@ limitations under the License.
 
 package endpoints
 
+// Endpoints (corev1.Endpoints / v1.EndpointSubset) is deprecated in
+// Kubernetes v1.33+ in favor of discovery.k8s.io/v1 EndpointSlice. This
+// package keeps a vendored copy of the upstream sort helpers so the diff
+// normalizer can still order the legacy Endpoints subsets users may have
+// in their manifests. The deprecation warning is intentional here.
+//
+//lint:file-ignore SA1019 Vendor copy that intentionally targets the
+//deprecated v1.Endpoints / v1.EndpointSubset types.
+
 import (
 	"bytes"
 	"crypto/md5"

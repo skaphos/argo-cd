@@ -2025,13 +2025,6 @@ metadata:
 	return resources
 }
 
-func max(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
 // BenchmarkIterateHierarchyV2_ClusterParentTraversal benchmarks full hierarchy traversal
 // starting from cluster-scoped parents with varying percentages of namespaces containing
 // cross-namespace children. This tests the actual performance impact of the cross-namespace

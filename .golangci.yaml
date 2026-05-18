@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Skaphos
+# SPDX-License-Identifier: Apache-2.0
+#
+# golangci-lint config for skaphos/gitops-engine.
+#
+# Deliberately minimal: this fork's stance is upstream-first, so we lint
+# only what genuinely catches bugs and skip the QF* "quick fix" style
+# nags that would create a huge upstreamable-but-noisy diff against
+# argoproj/argo-cd. Tightening the config is a separate decision once
+# upstreaming has run a cycle and we know what argoproj is willing to
+# absorb.
+
+version: "2"
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+
+  settings:
+    staticcheck:
+      # Enable only the SA* (Static Analysis / bug) family. We deliberately
+      # skip ST* (stylistic naming), S* (simplifications), QF* (quick fixes)
+      # so the lint signal stays focused on real defects rather than
+      # style nags that would create a noisy diff against upstream argo-cd.
+      checks:
+        - "SA*"
+
+  exclusions:
+    # We intentionally use the deprecated corev1.Endpoints /
+    # v1.EndpointSubset types in two places — diff normalization for
+    # user-provided legacy Endpoints, and a vendored sort helper for the
+    # same types. Suppress SA1019 only in those files; everywhere else
+    # SA1019 should still fire.
+    rules:
+      - path: internal/kubernetes_vendor/pkg/api/v1/endpoints/util\.go
+        linters:
+          - staticcheck
+        text: "SA1019: v1.EndpointSubset is deprecated"
+      - path: pkg/diff/diff\.go
+        linters:
+          - staticcheck
+        text: "SA1019: corev1.Endpoints is deprecated"

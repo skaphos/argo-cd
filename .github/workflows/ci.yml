@@ -3,9 +3,14 @@
 #
 # Skaphos gitops-engine CI workflow. Modeled on the Keleustes CI job set,
 # trimmed for a library (no envtest, no controller-gen drift, no
-# `tools/` Taskfile delegation). Required jobs must pass; advisory jobs
-# (lint, vuln) carry continue-on-error and exist to surface signal as we
-# baseline the fork.
+# `tools/` Taskfile delegation).
+#
+# Required jobs: DCO, REUSE, go vet, golangci-lint, staticcheck, test, build.
+# Advisory job: govulncheck. Two server-side kube-apiserver CVEs
+# (GO-2025-3547, GO-2025-3521) are reached transitively via
+# admissionregistration scheme registration but never exercised by a
+# client library like this one. We accept those as known false positives
+# until upstream releases fixes; see commit history under SKA-421.
 #
 # Security stance:
 #   - Workflow-level `permissions: {}` (zero by default).
@@ -86,16 +91,9 @@ jobs:
         run: go vet ./...
 
   lint:
-    name: golangci-lint (advisory)
+    name: golangci-lint
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Advisory until the fork establishes its own .golangci.yaml. The
-    # upstream argo-cd config under which this code lints clean lives at
-    # argoproj/argo-cd/.golangci.yaml (root, outside this subtree) and we
-    # deliberately do not vendor it: every config we add here is a divergence
-    # we'd have to maintain against upstream forever. A dedicated ticket will
-    # baseline a minimal config when needed.
-    continue-on-error: true
     permissions:
       contents: read
     steps:
@@ -109,16 +107,9 @@ jobs:
         run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.11.4 run ./...
 
   staticcheck:
-    name: Staticcheck (advisory)
+    name: Staticcheck
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # Advisory: inherited upstream code carries pre-existing staticcheck
-    # findings (SA1019 deprecations on v1.EndpointSubset / corev1.Endpoints,
-    # U1000 unused helpers in vendor-borrowed files, SA4004 in pkg/cache).
-    # Fixing these here would diverge from upstream and complicate
-    # upstreaming. The findings will clear once upstream addresses them or
-    # we upstream the fixes ourselves.
-    continue-on-error: true
     permissions:
       contents: read
     steps:
@@ -151,9 +142,14 @@ jobs:
     name: govulncheck (advisory)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # Pre-existing baseline issue: k8s.io/api v0.34 ceiling per ADR 0006.
-    # Advisory only until the gitops-engine ceiling can be raised under
-    # SKA-421 (now scoped against the Skaphos fork).
+    # Two kube-apiserver server-side CVEs (GO-2025-3547, GO-2025-3521) are
+    # reached transitively from this client library's scheme registration
+    # of admissionregistration (which we keep because users ship
+    # ValidatingWebhookConfiguration / MutatingWebhookConfiguration
+    # manifests). The traces touch generated DeepCopyObject methods on
+    # those types, never the actual vulnerable kube-apiserver code paths.
+    # Both report Fixed in: N/A upstream. Kept advisory until upstream
+    # releases fixes (after which this job should be promoted to required).
     continue-on-error: true
     permissions:
       contents: read
@@ -208,8 +204,8 @@ jobs:
             echo "| --- | --- |"
             echo "| reuse | ${REUSE_RESULT} |"
             echo "| go vet | ${VET_RESULT} |"
-            echo "| golangci-lint (advisory) | ${LINT_RESULT} |"
-            echo "| staticcheck (advisory) | ${STATICCHECK_RESULT} |"
+            echo "| golangci-lint | ${LINT_RESULT} |"
+            echo "| staticcheck | ${STATICCHECK_RESULT} |"
             echo "| test | ${TEST_RESULT} |"
             echo "| vuln (advisory) | ${VULN_RESULT} |"
             echo "| build | ${BUILD_RESULT} |"

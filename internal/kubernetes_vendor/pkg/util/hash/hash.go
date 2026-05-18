@@ -33,5 +33,7 @@ func DeepHashObject(hasher hash.Hash, objectToWrite interface{}) {
 		DisableMethods: true,
 		SpewKeys:       true,
 	}
-	printer.Fprintf(hasher, "%#v", objectToWrite)
+	// hash.Hash never returns an error from Write; the (n, err) result
+	// from Fprintf is intentionally discarded.
+	_, _ = printer.Fprintf(hasher, "%#v", objectToWrite)
 }

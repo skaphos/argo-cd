@@ -1,0 +1,11 @@
+apiVersion: repokeeper/v1
+kind: RepoMetadata
+repo_id: github.com/skaphos/gitops-engine
+name: GitOps Engine
+labels:
+    kind: fork
+    org: skaphos
+    role: gitops-engine
+    tool: gitops-engine
+entrypoints:
+    readme: README.md
